@@ -2,7 +2,10 @@ import math
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from .config import CITY_A, CITY_B, RADIUS_KM, WORK_HOUR_START, WORK_HOUR_END, TIMEZONE
+from .config import (
+    CITY_A, CITY_B, RADIUS_KM, WORK_HOUR_START, WORK_HOUR_END, TIMEZONE,
+    EXCLUDED_ACTIVITY_IDS,
+)
 
 
 def _haversine_km(lat1, lon1, lat2, lon2):
@@ -49,6 +52,8 @@ class CommuteDetector:
         return dt_utc.astimezone(self.tz)
 
     def is_commute(self, activity):
+        if activity.get("id") in EXCLUDED_ACTIVITY_IDS:
+            return False
         start = activity.get("start_latlng")
         end = activity.get("end_latlng")
         if not start or not end:

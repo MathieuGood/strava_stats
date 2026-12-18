@@ -56,7 +56,12 @@ TCX_NS = "{http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2}"
 
 
 def parse_fr_date(raw: str) -> datetime:
-    """'18 août 2026, 15:30:25' -> naive local datetime (Europe/Paris wall clock)."""
+    """'18 août 2026, 15:30:25' -> naive datetime, as written in the CSV.
+
+    Strava's export writes these timestamps in UTC, not local time: an
+    activity Strava names "le midi" sits at 10h-12h in winter and 9h-11h in
+    summer. Reading them as Paris time shifted every activity 1-2h early,
+    which pushed ~7h50 morning commutes before WORK_HOUR_START."""
     date_part, time_part = raw.split(", ")
     day_str, month_fr, year_str = date_part.split(" ")
     month = FR_MONTHS[month_fr.lower()]
@@ -155,8 +160,8 @@ def build_activity(row: list[str], export_dir: Path) -> dict | None:
     sport_fr = row[3]
     sport_type = SPORT_TYPE_MAP.get(sport_fr, sport_fr)
 
-    local_dt = parse_fr_date(row[1]).replace(tzinfo=TZ)
-    utc_dt = local_dt.astimezone(ZoneInfo("UTC"))
+    utc_dt = parse_fr_date(row[1]).replace(tzinfo=ZoneInfo("UTC"))
+    local_dt = utc_dt.astimezone(TZ)
 
     distance_m = float(row[17]) if row[17] else 0.0
     elapsed_time = int(float(row[15])) if row[15] else 0
